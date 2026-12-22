@@ -1,0 +1,12 @@
+{
+  "apps": [
+    "ios:324684580",
+    "play:com.spotify.music"
+  ],
+  "country": "us",
+  "language": "en",
+  "maxReviews": 50,
+  "watchlist": "githubdemo",
+  "onlyNew": true,
+  "analysis": false
+}

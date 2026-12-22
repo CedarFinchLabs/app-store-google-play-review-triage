@@ -1,0 +1,20 @@
+[
+  {
+    "stars": 2,
+    "app": "play:org.example",
+    "version": "2.1",
+    "text": "Cannot log in"
+  },
+  {
+    "stars": 5,
+    "app": "play:org.example",
+    "version": "2.1",
+    "text": "Thanks"
+  },
+  {
+    "stars": 1,
+    "app": "play:org.example",
+    "version": "2.1",
+    "text": "Crash on startup"
+  }
+]

@@ -1,0 +1,198 @@
+{
+  "name": "Triage low-rated App Store and Google Play reviews with Apify into a CSV",
+  "nodes": [
+    {
+      "name": "Start a manual run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "b3f626bd-4dc0-419b-bc95-4be658d6b4da",
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Select apps and region",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "f8d4517f-c365-491b-85fc-758c01658563",
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"apps\": [\n    \"ios:324684580\",\n    \"play:com.spotify.music\"\n  ],\n  \"country\": \"us\",\n  \"language\": \"en\",\n  \"maxReviews\": 50,\n  \"watchlist\": \"n8ntriage\",\n  \"onlyNew\": true,\n  \"analysis\": false\n}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Run ReviewBatch on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "b23fe52c-fd4e-4182-bc0e-8198e1fbb673",
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/obliging_marshland~review-batch/run-sync-get-dataset-items?maxTotalChargeUsd=0.05",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 310000
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Route complaints by issue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "476c08b8-f98e-48d3-b39d-1763906e284a",
+      "position": [
+        800,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json).filter(r=>Object.keys(r).length);\n\nconst rules=[['Stability',/crash|freez|stuck/i],['Accounts',/log ?in|sign ?in|password/i],['Billing',/refund|charg|subscri|payment/i]];\nconst result=rows.filter(r=>r.stars<=2).sort((a,b)=>a.stars-b.stars).map(r=>({stars:r.stars,route:rules.find(x=>x[1].test(r.text))?.[0]||'Manual review',app:r.app,version:r.version,date:r.dateUTC,id:r.reviewId,excerpt:r.text.slice(0,320)}));\n\nif(!result.length) return [{json:{message:'No matching rows. Check the Apify run for skipped sources.'}}];\nconst safe=v=>typeof v==='string' && /^[\\s]*[=+@-]/.test(v) ? \"'\"+v : v;\nreturn result.map(row=>({json:Object.fromEntries(Object.entries(row).map(([k,v])=>[k,safe(v??'')]))}));"
+      }
+    },
+    {
+      "name": "Download CSV report",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "id": "f256c8dd-466b-4627-815b-ef270fd1b125",
+      "position": [
+        1060,
+        300
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "review-batch.csv",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "name": "Guide 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "720694e3-f00f-4fc0-9f93-1d05c3fa2beb",
+      "position": [
+        -60,
+        40
+      ],
+      "parameters": {
+        "content": "## 1. Configure inputs\nSupport leads can review urgent feedback from both mobile stores in one queue.\n\nEnter iOS numeric IDs and Android package names. Keep the watchlist for incremental scans. Repeating a scan may return no new reviews.",
+        "width": 480,
+        "height": 460,
+        "color": 5
+      }
+    },
+    {
+      "name": "Guide 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "3ce7591d-8e5b-463a-aecb-47408111ba86",
+      "position": [
+        440,
+        40
+      ],
+      "parameters": {
+        "content": "## 2. Connect Apify\nIn the HTTP node select your own Header Auth credential. Set the name to `Authorization` and the value to `Bearer YOUR_APIFY_TOKEN`. Keep tokens out of the workflow.",
+        "width": 300,
+        "height": 460,
+        "color": 4
+      }
+    },
+    {
+      "name": "Guide 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "679b88b4-6190-46d4-be21-5c1f9fe2f036",
+      "position": [
+        760,
+        40
+      ],
+      "parameters": {
+        "content": "## 3. Save the report\nKeep one and two star reviews, tag English keywords and sort by severity. Check suggested routes manually. Protect the file because review excerpts may include personal details.",
+        "width": 520,
+        "height": 460,
+        "color": 6
+      }
+    },
+    {
+      "name": "Guide 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "e465f50e-d135-493f-9bcc-25b70dd10f2c",
+      "position": [
+        -60,
+        530
+      ],
+      "parameters": {
+        "content": "### Usage and privacy\nThis template is free. Cedar Finch operates [ReviewBatch](https://apify.com/obliging_marshland/review-batch), a usage-priced Apify Actor. Runs use your Apify credits. Check your balance before scheduling. Only send inputs you are authorized to share with Apify.",
+        "width": 1340,
+        "height": 150,
+        "color": 3
+      }
+    }
+  ],
+  "connections": {
+    "Start a manual run": {
+      "main": [
+        [
+          {
+            "node": "Select apps and region",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select apps and region": {
+      "main": [
+        [
+          {
+            "node": "Run ReviewBatch on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run ReviewBatch on Apify": {
+      "main": [
+        [
+          {
+            "node": "Route complaints by issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route complaints by issue": {
+      "main": [
+        [
+          {
+            "node": "Download CSV report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
