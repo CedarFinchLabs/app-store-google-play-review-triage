@@ -4,6 +4,8 @@ Turn one and two star reviews into a support queue. Route likely crashes, accoun
 
 [Open ReviewBatch on Apify](https://apify.com/obliging_marshland/review-batch) · [n8n workflow](workflow.json) · [Example input](input.json)
 
+**[Tutorial · How to sort App Store and Google Play reviews into a Python support queue](TUTORIAL.md)**
+
 ## Try it offline
 
 Download and extract this repository. Open a terminal in its folder and run the following command with Python 3.9 or newer. No packages, credentials or network connection are required.
